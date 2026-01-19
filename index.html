@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>BlockAttend</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Inter,system-ui;
+  background:
+    radial-gradient(circle at top left,#6366f1,transparent 45%),
+    radial-gradient(circle at bottom right,#22d3ee,transparent 45%),
+    #020617;
+  color:#e5e7eb;
+  min-height:100vh;
+}
+
+.container{
+  max-width:1200px;
+  margin:auto;
+  padding:40px 20px;
+}
+
+h1{
+  font-size:36px;
+  margin-bottom:6px;
+}
+.subtitle{
+  color:#94a3b8;
+  margin-bottom:30px;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:24px;
+}
+@media(min-width:900px){
+  .grid{grid-template-columns:1fr 1fr}
+}
+
+.card{
+  background:rgba(255,255,255,.08);
+  backdrop-filter:blur(18px);
+  border-radius:20px;
+  padding:24px;
+  border:1px solid rgba(255,255,255,.15);
+  box-shadow:0 25px 50px rgba(0,0,0,.35);
+}
+
+.badge{
+  padding:6px 14px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:700;
+}
+.red{background:#7f1d1d;color:#fee2e2}
+.green{background:#14532d;color:#dcfce7}
+.blue{background:#1e1b4b;color:#e0e7ff}
+.orange{background:#7c2d12;color:#ffedd5}
+
+.wallet{
+  background:rgba(0,0,0,.45);
+  padding:12px;
+  border-radius:12px;
+  font-family:monospace;
+  font-size:13px;
+  margin:10px 0;
+  word-break:break-all;
+}
+
+button{
+  border:none;
+  border-radius:14px;
+  padding:14px 18px;
+  font-weight:700;
+  cursor:pointer;
+  background:linear-gradient(135deg,#6366f1,#22d3ee);
+  color:#020617;
+  margin-top:10px;
+  transition:.25s;
+}
+button:hover{
+  transform:translateY(-2px);
+  box-shadow:0 12px 30px rgba(0,0,0,.45);
+}
+button.secondary{
+  background:rgba(255,255,255,.15);
+  color:#e5e7eb;
+}
+
+.hidden{display:none}
+
+input{
+  width:100%;
+  padding:12px;
+  border-radius:12px;
+  border:none;
+  margin-top:10px;
+  font-size:14px;
+}
+
+table{
+  width:100%;
+  border-collapse:collapse;
+  margin-top:16px;
+}
+th,td{
+  padding:12px;
+  border-bottom:1px solid rgba(255,255,255,.15);
+  text-align:center;
+  font-size:14px;
+}
+th{color:#c7d2fe}
+
+pre{
+  background:#020617;
+  padding:16px;
+  border-radius:14px;
+  font-size:13px;
+  max-height:180px;
+  overflow:auto;
+}
+
+.loading{
+  display:inline-block;
+  width:18px;
+  height:18px;
+  border:3px solid rgba(255,255,255,.3);
+  border-top:3px solid #22d3ee;
+  border-radius:50%;
+  animation:spin 1s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>🚀 BlockAttend</h1>
+<div class="subtitle">Sistem Absensi Mahasiswa Berbasis Blockchain (Ethereum Sepolia)</div>
+
+<div class="grid">
+
+<!-- WALLET -->
+<div class="card">
+  <h3>🔐 Wallet</h3>
+  <span id="status" class="badge red">Disconnected</span>
+
+  <div id="wallet" class="wallet">-</div>
+  <p>Role: <b id="role">-</b></p>
+
+  <button onclick="connect()">Connect Wallet</button>
+</div>
+
+<!-- ACTION -->
+<div class="card">
+  <h3>⚙️ Aksi</h3>
+
+  <div id="mahasiswa" class="hidden">
+    <input id="nama" placeholder="Nama Lengkap">
+    <button onclick="daftarNama()">📝 Daftar Nama</button>
+    <button onclick="absen()">🕒 Absen</button>
+    <div id="absenBadge" class="badge orange hidden" style="margin-top:10px">
+      Sudah Absen Hari Ini
+    </div>
+  </div>
+
+  <div id="admin" class="hidden">
+    <button class="secondary" onclick="loadAll()">📋 Lihat Semua Absensi</button>
+  </div>
+</div>
+
+</div>
+
+<!-- TABLE -->
+<div id="tableCard" class="card hidden">
+  <h3>📊 Data Absensi</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>No</th>
+        <th>Nama</th>
+        <th>Wallet</th>
+        <th>Waktu</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+
+<!-- LOG -->
+<div class="card">
+  <h3>📄 Log Sistem</h3>
+  <pre id="log"></pre>
+</div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+
+<script>
+const CONTRACT_ADDRESS = "0x4cDC61a8f6122E9621c9ea477E4Aef0Cb5b0775a";
+const SEPOLIA = "0xaa36a7";
+
+const ABI = [
+ "function daftarNama(string)",
+ "function absen(string)",
+ "function admin() view returns(address)",
+ "function getAllAbsensi() view returns(tuple(address user,uint256 waktu,string status)[])",
+ "function getNama(address) view returns(string)",
+ "function sudahAbsenHariIni(address) view returns(bool)"
+];
+
+let provider, signer, contract;
+
+function log(t){
+ document.getElementById("log").textContent += t + "\n";
+}
+
+async function connect(){
+ try{
+  if(!window.ethereum) return alert("Install MetaMask");
+
+  const [user] = await ethereum.request({method:"eth_requestAccounts"});
+  const chain = await ethereum.request({method:"eth_chainId"});
+  if(chain!==SEPOLIA) return alert("Pindah ke Sepolia");
+
+  provider = new ethers.providers.Web3Provider(window.ethereum);
+  signer = provider.getSigner();
+  contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+
+  const admin = await contract.admin();
+
+  document.getElementById("wallet").textContent = user;
+  document.getElementById("status").textContent = "Connected";
+  document.getElementById("status").className = "badge green";
+
+  if(user.toLowerCase()===admin.toLowerCase()){
+    document.getElementById("role").textContent = "ADMIN";
+    document.getElementById("admin").classList.remove("hidden");
+    document.getElementById("status").className = "badge blue";
+  }else{
+    document.getElementById("role").textContent = "MAHASISWA";
+    document.getElementById("mahasiswa").classList.remove("hidden");
+
+    const sudah = await contract.sudahAbsenHariIni(user);
+    if(sudah){
+      document.getElementById("absenBadge").classList.remove("hidden");
+    }
+  }
+
+  log("Connected");
+ }catch(e){
+  log("ERROR: "+e.message);
+ }
+}
+
+async function daftarNama(){
+ try{
+  const nama=document.getElementById("nama").value;
+  const tx=await contract.daftarNama(nama);
+  log("⏳ Daftar nama...");
+  await tx.wait();
+  log("✅ Nama terdaftar");
+ }catch(e){
+  log("❌ "+e.message);
+ }
+}
+
+async function absen(){
+ try{
+  log("⏳ Absen...");
+  const tx=await contract.absen("Hadir");
+  await tx.wait();
+  log("✅ Absen sukses");
+  document.getElementById("absenBadge").classList.remove("hidden");
+ }catch(e){
+  log("❌ "+e.message);
+ }
+}
+
+async function loadAll(){
+ document.getElementById("tableCard").classList.remove("hidden");
+ const tbody=document.getElementById("tbody");
+ tbody.innerHTML="";
+
+ const data=await contract.getAllAbsensi();
+ for(let i=0;i<data.length;i++){
+   const nama=await contract.getNama(data[i].user);
+   tbody.innerHTML+=`
+   <tr>
+    <td>${i+1}</td>
+    <td>${nama}</td>
+    <td>${data[i].user}</td>
+    <td>${new Date(data[i].waktu*1000).toLocaleString()}</td>
+    <td>${data[i].status}</td>
+   </tr>`;
+ }
+}
+</script>
+</body>
+</html>
