@@ -69,3 +69,30 @@ Gunakan faucet Sepolia untuk mendapatkan ETH testnet.
 
 ## 📄 Struktur File
 
+blockattend/
+│── BlockAttend.sol # Smart Contract
+│── index.html # Frontend utama
+│── README.md # Dokumentasi project
+
+
+---
+
+## 🔐 Keamanan Sistem
+
+- Absensi hanya bisa dilakukan jika mahasiswa sudah daftar nama
+- Admin memiliki akses khusus untuk melihat semua absensi
+- Data tersimpan permanen di blockchain
+
+---
+
+## 📌 Catatan
+
+Project ini dibuat untuk memenuhi tugas UAS dengan implementasi teknologi blockchain dalam sistem absensi mahasiswa.
+
+---
+
+## 👨‍💻 Author
+
+Nama: **(Isi Nama Kamu)**  
+Universitas: **(Isi Kampus Kamu)**  
+Tahun: 2026
