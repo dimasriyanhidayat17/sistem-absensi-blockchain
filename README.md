@@ -93,6 +93,6 @@ Project ini dibuat untuk memenuhi tugas UAS dengan implementasi teknologi blockc
 
 ## 👨‍💻 Author
 
-Nama: **(Isi Nama Kamu)**  
-Universitas: **(Isi Kampus Kamu)**  
+Nama: Dimas Riyan Hidayat 
+Universitas Putra Bangsa  
 Tahun: 2026
